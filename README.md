@@ -41,6 +41,7 @@ For PHP integration you can use [shetabit/multipay](https://github.com/shetabit/
       - [Useful methods](#useful-methods)
       - [Create custom drivers:](#create-custom-drivers)
       - [Events](#events)
+      - [Laravel Octane](#laravel-octane)
   - [Testing](#testing)
   - [Change log](#change-log)
   - [Contributing](#contributing)
@@ -508,6 +509,15 @@ public function handle(InvoiceVerifiedEvent $event): void
     $event->driver->getInvoice();
 }
 ```
+
+#### Laravel Octane
+
+The package keeps no state between requests, so it works in [Laravel Octane](https://laravel.com/docs/octane) (Swoole,
+RoadRunner, FrankenPHP). Every payment the container makes reads the callback of the gateway from the current request,
+dispatches the events above and renders the redirection form with blade.
+
+A payment holds the invoice that is being paid: use the facade, or resolve a payment where you need it, but don't keep
+one in a singleton or in a static property.
 
 ## Testing
 

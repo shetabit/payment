@@ -2,6 +2,8 @@
 
 namespace Shetabit\Payment\Provider;
 
+use Illuminate\Contracts\Container\Container;
+use Illuminate\Http\Request as LaravelRequest;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use RuntimeException;
@@ -25,17 +27,6 @@ class PaymentServiceProvider extends ServiceProvider
      * The name of the redirection form's view.
      */
     public const string REDIRECTION_FORM_VIEW = 'redirectForm';
-
-    /**
-     * Whether the payment events were already registered.
-     *
-     * The payment manager keeps its listeners in a static property, so they
-     * outlive the application they were registered from. Registering them
-     * again — which happens as soon as a second application is booted in the
-     * same process, like the test suite does — would dispatch every event
-     * twice.
-     */
-    protected static bool $eventsRegistered = false;
 
     /**
      * Perform post-registration booting of services.
@@ -73,63 +64,49 @@ class PaymentServiceProvider extends ServiceProvider
         // Merge default config with user's config
         $this->mergeConfigFrom(Payment::getDefaultConfigPath(), 'payment');
 
-        // Read the gateways' callback data from Laravel's request
-        Request::overwrite('input', static fn (string $key): mixed => request($key));
-
         /**
-         * Bind to service container.
+         * Bind to service container: every resolve makes a new payment, so none outlives its request.
          */
         $this->app->bind(
             PaymentFacade::SERVICE_NAME,
-            static fn (): Payment => new Payment((array) config('payment', []))
+            fn (Container $app): Payment => $this->createPayment($app)
         );
 
         // Allow the manager to be resolved and injected by its class name too
         $this->app->alias(PaymentFacade::SERVICE_NAME, Payment::class);
-
-        $this->registerEvents();
-        $this->registerRedirectionFormRenderer();
     }
 
     /**
-     * Register Laravel events.
+     * A payment that reads the callback of the gateway from Laravel's request, dispatches
+     * Laravel events and renders its redirection form with blade.
      */
-    protected function registerEvents() : void
+    protected function createPayment(Container $app) : Payment
     {
-        if (static::$eventsRegistered) {
-            return;
-        }
-
-        static::$eventsRegistered = true;
-
-        Payment::addPurchaseListener(static function (DriverInterface $driver, Invoice $invoice): void {
-            event(new InvoicePurchasedEvent($driver, $invoice));
-        });
-
-        Payment::addVerifyListener(
-            static function (ReceiptInterface $receipt, DriverInterface $driver, Invoice $invoice): void {
-                event(new InvoiceVerifiedEvent($receipt, $driver, $invoice));
-            }
-        );
-    }
-
-    /**
-     * Render the redirection form with blade instead of plain PHP.
-     */
-    protected function registerRedirectionFormRenderer() : void
-    {
-        /**
-         * The renderer is called with named arguments, so its parameters have to
-         * keep the names the payment manager passes them under.
-         */
-        Payment::setRedirectionFormViewRenderer(
-            fn (string $view, string $action, array $inputs, string $method): string => $this->renderRedirectionForm(
-                $view,
-                $action,
-                $inputs,
-                $method
+        return new Payment((array) config('payment', []))
+            ->request($this->callbackRequest($app->make(LaravelRequest::class)))
+            ->addPurchaseListener(static function (DriverInterface $driver, Invoice $invoice): void {
+                event(new InvoicePurchasedEvent($driver, $invoice));
+            })
+            ->addVerifyListener(
+                static function (ReceiptInterface $receipt, DriverInterface $driver, Invoice $invoice): void {
+                    event(new InvoiceVerifiedEvent($receipt, $driver, $invoice));
+                }
             )
-        );
+            // the renderer is called with named arguments, so its parameters keep the names the payment passes
+            ->setRedirectionFormViewRenderer(
+                fn (string $view, string $action, array $inputs, string $method): string => $this
+                    ->renderRedirectionForm($view, $action, $inputs, $method)
+            );
+    }
+
+    /**
+     * The query string and the body of the given request, a JSON body included.
+     */
+    protected function callbackRequest(LaravelRequest $request) : Request
+    {
+        $body = $request->isJson() ? $request->json()->all() : $request->request->all();
+
+        return new Request($request->query->all(), $body);
     }
 
     /**

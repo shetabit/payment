@@ -4,7 +4,6 @@ namespace Shetabit\Payment\Tests;
 
 use Illuminate\Foundation\Application;
 use Orchestra\Testbench\TestCase as BaseTestCase;
-use ReflectionProperty;
 use Shetabit\Multipay\Invoice;
 use Shetabit\Multipay\Payment as MultipayPayment;
 use Shetabit\Payment\Facade\Payment;
@@ -118,16 +117,6 @@ abstract class TestCase extends BaseTestCase
         $this->clearCompiledViews();
 
         return $view;
-    }
-
-    /**
-     * Overwrite the value of a (protected) static property.
-     *
-     * @param class-string $class
-     */
-    protected function setStaticProperty(string $class, string $property, mixed $value) : void
-    {
-        new ReflectionProperty($class, $property)->setValue(null, $value);
     }
 
     /**
