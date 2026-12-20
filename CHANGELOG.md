@@ -22,6 +22,16 @@ Updates should follow the [Keep a CHANGELOG](http://keepachangelog.com/) princip
   process no longer needs a guard against dispatching every event twice.
 - **Breaking:** `PaymentServiceProvider::createPayment()` and `callbackRequest()` replace the `registerEvents()` and
   `registerRedirectionFormRenderer()` methods and the `$eventsRegistered` property.
+- The readme files (English, Persian and Chinese) are in sync with those of `shetabit/multipay` 4.0.1, written for the
+  facade: the bajet, cryptomus, digify, nano, paypal and skrill drivers, the optional features (inquiry, eligibility,
+  settle, cancel, refund and update), the exceptions of the purchase and of the verification, the reference id and the
+  numeric order id of an invoice, the custom fields of SEP, the details of Jibit and the wages of Zarinpal, the local
+  driver, the listeners of a payment, and custom drivers that read the callback with `$this->getRequest()` and offer
+  features.
+
+### Fixed
+- The readme files said a custom driver extends `Shetabit\Payment\Abstracts\Driver`, which does not exist: it extends
+  `Shetabit\Multipay\Abstracts\Driver`. Their link to the local driver led nowhere.
 
 ## 7.0.0 - 2026-08-12
 
