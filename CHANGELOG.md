@@ -11,11 +11,11 @@ Updates should follow the [Keep a CHANGELOG](http://keepachangelog.com/) princip
 - [Laravel Octane](https://laravel.com/docs/octane) is documented in the readme files.
 
 ### Changed
-- **Breaking:** `shetabit/multipay` is required in the version that keeps no state between payments
-  ([shetabit/multipay#387](https://github.com/shetabit/multipay/pull/387)). Its listeners, the view and the renderer of
-  its redirection form and the request it reads the callback of the gateway from belong to a payment now, instead of
-  being static, and `Request::overwrite()` is gone. Code that called them statically calls them on a payment now, see
-  [its changelog](https://github.com/shetabit/multipay/blob/master/CHANGELOG.md).
+- **Breaking:** `shetabit/multipay` is required as `^4.0.1` (was `^3.0.1`), the first release that keeps no state
+  between payments ([shetabit/multipay#387](https://github.com/shetabit/multipay/pull/387)). Its listeners, the view
+  and the renderer of its redirection form and the request it reads the callback of the gateway from belong to a payment
+  now, instead of being static, and `Request::overwrite()` is gone. Code that called them statically calls them on a
+  payment now, see [its changelog](https://github.com/shetabit/multipay/blob/master/CHANGELOG.md).
 - Every payment the container makes is set up on its own: it gets the query string and the body of the current request,
   the listeners that dispatch the payment events and the blade renderer of the redirection form. Nothing is kept
   between requests anymore, so the package works in Laravel Octane, and a second application booted in the same

@@ -89,7 +89,7 @@
         "illuminate/contracts": "^12.0|^13.0",
         "illuminate/support": "^12.0|^13.0",
         "illuminate/view": "^12.0|^13.0",
-        "shetabit/multipay": "dev-master"
+        "shetabit/multipay": "^4.0.1"
     },
     "suggest": {
         "ext-soap": "Needed to support some drivers that required SOAP"
