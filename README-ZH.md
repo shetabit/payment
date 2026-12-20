@@ -41,6 +41,7 @@ For PHP integration you can use [shetabit/multipay](https://github.com/shetabit/
       - [有用的方法](#%e6%9c%89%e7%94%a8%e7%9a%84%e6%96%b9%e6%b3%95)
       - [创建自定义驱动:](#%e5%88%9b%e5%bb%ba%e8%87%aa%e5%ae%9a%e4%b9%89%e9%a9%b1%e5%8a%a8)
       - [事件](#%e4%ba%8b%e4%bb%b6)
+      - [Laravel Octane](#laravel-octane)
   - [测试](#%e6%b5%8b%e8%af%95)
   - [Change log](#change-log)
   - [贡献](#%e8%b4%a1%e7%8c%ae)
@@ -497,6 +498,12 @@ public function handle(InvoiceVerifiedEvent $event): void
     $event->driver->getInvoice();
 }
 ```
+
+#### Laravel Octane
+
+本扩展包不会在请求之间保留任何状态，因此可以在 [Laravel Octane](https://laravel.com/docs/octane)（Swoole、RoadRunner、FrankenPHP）中使用。容器创建的每个支付实例都会从当前请求中读取网关的回调数据，触发上面的事件，并使用 blade 渲染跳转表单。
+
+支付实例保存着正在支付的费用清单：请使用门面（facade），或在需要的地方从容器中解析支付实例，不要把它保存在单例（singleton）或静态属性中。
 
 ## 测试
 

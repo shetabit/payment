@@ -7,6 +7,7 @@ use Shetabit\Multipay\Contracts\ReceiptInterface;
 use Shetabit\Multipay\Invoice;
 use Shetabit\Multipay\Payment as MultipayPayment;
 use Shetabit\Multipay\RedirectionForm;
+use Shetabit\Multipay\Request;
 
 /**
  * The payment manager of the `shetabit/multipay` package, as a Laravel facade.
@@ -18,6 +19,15 @@ use Shetabit\Multipay\RedirectionForm;
  * @method static MultipayPayment detail(array<string, mixed>|string $key, mixed $value = null)
  * @method static MultipayPayment transactionId(string|int|null $id)
  * @method static MultipayPayment via(string $driver)
+ * @method static MultipayPayment request(Request $request)
+ * @method static MultipayPayment addPurchaseListener(callable $listener)
+ * @method static MultipayPayment removePurchaseListener(callable|null $listener = null)
+ * @method static MultipayPayment addPayListener(callable $listener)
+ * @method static MultipayPayment removePayListener(callable|null $listener = null)
+ * @method static MultipayPayment addVerifyListener(callable $listener)
+ * @method static MultipayPayment removeVerifyListener(callable|null $listener = null)
+ * @method static MultipayPayment setRedirectionFormViewPath(string $path)
+ * @method static MultipayPayment setRedirectionFormViewRenderer(callable $renderer)
  * @method static MultipayPayment purchase(Invoice|null $invoice = null, callable|null $finalizeCallback = null)
  * @method static RedirectionForm pay(callable|null $initializeCallback = null)
  * @method static ReceiptInterface verify(callable|null $finalizeCallback = null)

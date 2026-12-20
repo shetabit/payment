@@ -4,7 +4,6 @@ namespace Shetabit\Payment\Tests;
 
 use RuntimeException;
 use Shetabit\Multipay\Payment as MultipayPayment;
-use Shetabit\Multipay\RedirectionForm;
 use Shetabit\Payment\Facade\Payment;
 use Shetabit\Payment\Tests\Drivers\BarDriver;
 
@@ -74,7 +73,7 @@ final class RedirectionFormTest extends TestCase
 
     public function testItRendersAViewOfAnotherPathThePaymentManagerWasGiven() : void
     {
-        MultipayPayment::setRedirectionFormViewPath(__DIR__.'/Fixtures/views/custom-form.php');
+        Payment::setRedirectionFormViewPath(__DIR__.'/Fixtures/views/custom-form.php');
 
         $this->assertStringContainsString(
             'custom-view:POST:'.BarDriver::GATEWAY_URL.':amount,callbackUrl',
@@ -82,22 +81,24 @@ final class RedirectionFormTest extends TestCase
         );
     }
 
+    public function testTheViewOfAPaymentIsNotTheViewOfAnother() : void
+    {
+        $this->app->make(MultipayPayment::class)->setRedirectionFormViewPath(__DIR__.'/Fixtures/views/custom-form.php');
+
+        $this->assertStringNotContainsString(
+            'custom-view',
+            $this->app->make(MultipayPayment::class)->amount(10000)->purchase()->pay()->render()
+        );
+    }
+
     public function testItFailsWhenTheViewCanNotBeRead() : void
     {
-        MultipayPayment::setRedirectionFormViewPath(__DIR__.'/Fixtures/views/a-view-that-does-not-exist.php');
+        Payment::setRedirectionFormViewPath(__DIR__.'/Fixtures/views/a-view-that-does-not-exist.php');
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage("The redirection form's view");
 
         Payment::amount(10000)->purchase()->pay()->render();
-    }
-
-    protected function tearDown() : void
-    {
-        // The view path is kept in a static property of the payment manager.
-        $this->setStaticProperty(RedirectionForm::class, 'viewPath', null);
-
-        parent::tearDown();
     }
 
     /**

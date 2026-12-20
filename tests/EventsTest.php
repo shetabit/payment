@@ -5,6 +5,7 @@ namespace Shetabit\Payment\Tests;
 use Error;
 use Illuminate\Support\Facades\Event;
 use Shetabit\Multipay\Contracts\ReceiptInterface;
+use Shetabit\Multipay\Payment as MultipayPayment;
 use Shetabit\Payment\Events\InvoicePurchasedEvent;
 use Shetabit\Payment\Events\InvoiceVerifiedEvent;
 use Shetabit\Payment\Facade\Payment;
@@ -56,9 +57,7 @@ final class EventsTest extends TestCase
 
     public function testItRegistersItsListenersOnlyOnce() : void
     {
-        // The payment manager keeps its listeners in a static property, so they
-        // outlive the application they were registered from. Registering the
-        // provider again must not dispatch the events twice.
+        // Registering the provider again must not dispatch the events twice.
         $this->app->register(new PaymentServiceProvider($this->app), true);
 
         Event::fake([InvoicePurchasedEvent::class]);
@@ -66,6 +65,16 @@ final class EventsTest extends TestCase
         Payment::amount(10000)->purchase();
 
         Event::assertDispatchedTimes(InvoicePurchasedEvent::class, 1);
+    }
+
+    public function testEveryPaymentDispatchesItsOwnEventsOnce() : void
+    {
+        Event::fake([InvoicePurchasedEvent::class]);
+
+        $this->app->make(MultipayPayment::class)->amount(10000)->purchase();
+        $this->app->make(MultipayPayment::class)->amount(10000)->purchase();
+
+        Event::assertDispatchedTimes(InvoicePurchasedEvent::class, 2);
     }
 
     public function testThePurchaseEventKeepsWhatItWasGiven() : void

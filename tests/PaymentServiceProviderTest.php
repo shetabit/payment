@@ -4,10 +4,12 @@ namespace Shetabit\Payment\Tests;
 
 use Illuminate\Http\Request as LaravelRequest;
 use Illuminate\Support\ServiceProvider;
+use Shetabit\Multipay\Contracts\DriverInterface;
 use Shetabit\Multipay\Payment as MultipayPayment;
 use Shetabit\Multipay\Request as MultipayRequest;
 use Shetabit\Payment\Facade\Payment;
 use Shetabit\Payment\Provider\PaymentServiceProvider;
+use Shetabit\Payment\Tests\Drivers\BarDriver;
 
 final class PaymentServiceProviderTest extends TestCase
 {
@@ -67,14 +69,64 @@ final class PaymentServiceProviderTest extends TestCase
         );
     }
 
-    public function testItReadsTheGatewaysCallbackDataFromLaravelsRequest() : void
+    public function testThePaymentReadsTheCallbackOfTheGatewayFromLaravelsRequest() : void
     {
         $this->app->instance(
             'request',
-            LaravelRequest::create('/callback', 'POST', ['Authority' => 'A0000000000000000000000000000123'])
+            LaravelRequest::create('/callback?Status=OK', 'POST', ['Authority' => 'A0000000000000000000000000000123'])
         );
 
-        $this->assertSame('A0000000000000000000000000000123', MultipayRequest::input('Authority'));
-        $this->assertNull(MultipayRequest::input('a-key-the-gateway-did-not-send'));
+        $request = $this->requestOf($this->app->make(MultipayPayment::class));
+
+        $this->assertSame('A0000000000000000000000000000123', $request->input('Authority'));
+        $this->assertSame('OK', $request->get('Status'));
+        $this->assertNull($request->input('a-key-the-gateway-did-not-send'));
+    }
+
+    public function testThePaymentReadsAJsonCallback() : void
+    {
+        $this->app->instance('request', LaravelRequest::create(
+            '/callback',
+            'POST',
+            server: ['CONTENT_TYPE' => 'application/json'],
+            content: (string) json_encode(['Authority' => 'A0000000000000000000000000000123'])
+        ));
+
+        $request = $this->requestOf($this->app->make(MultipayPayment::class));
+
+        $this->assertSame('A0000000000000000000000000000123', $request->post('Authority'));
+    }
+
+    public function testEveryPaymentReadsTheRequestItWasMadeFor() : void
+    {
+        // Laravel Octane handles one request after another with the same process
+        $this->app->instance('request', LaravelRequest::create('/callback', 'POST', ['Authority' => 'first']));
+        $first = $this->app->make(MultipayPayment::class);
+
+        $this->app->instance('request', LaravelRequest::create('/callback', 'POST', ['Authority' => 'second']));
+        $second = $this->app->make(MultipayPayment::class);
+
+        $this->assertSame('first', $this->requestOf($first)->input('Authority'));
+        $this->assertSame('second', $this->requestOf($second)->input('Authority'));
+    }
+
+    /**
+     * The request the driver of the given payment reads the callback of the gateway from.
+     */
+    private function requestOf(MultipayPayment $payment) : MultipayRequest
+    {
+        $drivers = [];
+
+        $payment->amount(10000)->purchase(null, function (DriverInterface $driver) use (&$drivers): void {
+            $drivers[] = $driver;
+        });
+
+        $driver = $drivers[0] ?? null;
+
+        if (! $driver instanceof BarDriver) {
+            $this->fail('The payment did not purchase with the test driver.');
+        }
+
+        return $driver->getRequest();
     }
 }
